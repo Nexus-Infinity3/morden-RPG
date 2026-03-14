@@ -1,0 +1,1252 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DUNGEON QUEST</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:       #0c0c0f;
+  --surface:  #13131a;
+  --surface2: #1a1a24;
+  --border:   rgba(255,255,255,0.07);
+  --border2:  rgba(255,255,255,0.12);
+  --accent:   #e8ff6b;
+  --accent2:  #ff6b6b;
+  --accent3:  #6bbaff;
+  --text:     #f0eee8;
+  --muted:    rgba(240,238,232,0.4);
+  --mono:     'JetBrains Mono', monospace;
+  --sans:     'Syne', sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--mono);
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  overflow-x: hidden;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 60% 50% at 10% 10%, rgba(232,255,107,0.04) 0%, transparent 100%),
+    radial-gradient(ellipse 50% 60% at 90% 90%, rgba(107,186,255,0.04) 0%, transparent 100%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.game-shell {
+  width: 100%;
+  max-width: 900px;
+  position: relative;
+  z-index: 1;
+}
+
+/* ── SCREEN SYSTEM ── */
+.screen { display: none; }
+.screen.active { display: block; animation: screenIn 0.3s ease; }
+@keyframes screenIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ── TITLE SCREEN ── */
+.title-wrap {
+  min-height: 80vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 48px;
+}
+
+.title-badge {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 4px;
+  color: var(--accent);
+  text-transform: uppercase;
+  border: 1px solid rgba(232,255,107,0.3);
+  padding: 6px 16px;
+  border-radius: 2px;
+}
+
+.title-main {
+  font-family: var(--sans);
+  font-size: clamp(52px, 10vw, 96px);
+  font-weight: 800;
+  line-height: 0.9;
+  letter-spacing: -3px;
+  text-align: center;
+}
+
+.title-main .line1 { display: block; color: var(--text); }
+.title-main .line2 { display: block; color: var(--accent); }
+
+.title-sub {
+  font-size: 13px;
+  color: var(--muted);
+  letter-spacing: 2px;
+  text-align: center;
+}
+
+.name-form {
+  width: 100%;
+  max-width: 400px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.name-label {
+  font-size: 11px;
+  letter-spacing: 3px;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+
+.name-input {
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 4px;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 18px;
+  font-weight: 500;
+  padding: 14px 18px;
+  outline: none;
+  transition: border-color 0.2s;
+  width: 100%;
+}
+
+.name-input:focus { border-color: var(--accent); }
+.name-input::placeholder { color: rgba(240,238,232,0.2); }
+
+/* ── BUTTONS ── */
+.btn {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  padding: 12px 24px;
+  border: 1px solid var(--border2);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+
+.btn:hover { background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.2); }
+.btn:active { transform: scale(0.98); }
+
+.btn-primary {
+  background: var(--accent);
+  color: #0c0c0f;
+  border-color: var(--accent);
+  font-weight: 700;
+}
+.btn-primary:hover { background: #f5ff8a; border-color: #f5ff8a; }
+
+.btn-danger { border-color: rgba(255,107,107,0.4); color: var(--accent2); }
+.btn-danger:hover { background: rgba(255,107,107,0.08); }
+
+.btn-info { border-color: rgba(107,186,255,0.4); color: var(--accent3); }
+.btn-info:hover { background: rgba(107,186,255,0.08); }
+
+.btn-sm { padding: 8px 16px; font-size: 11px; }
+
+/* ── MAIN HUD ── */
+.hud {
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  gap: 12px;
+  min-height: 600px;
+}
+
+/* ── SIDEBAR ── */
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px;
+}
+
+.card-label {
+  font-size: 10px;
+  letter-spacing: 3px;
+  color: var(--muted);
+  text-transform: uppercase;
+  margin-bottom: 12px;
+}
+
+.hero-name-display {
+  font-family: var(--sans);
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--accent);
+  line-height: 1;
+}
+
+.hero-meta {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 4px;
+  letter-spacing: 1px;
+}
+
+.stat-block { margin-top: 14px; display: flex; flex-direction: column; gap: 10px; }
+
+.stat-item {}
+.stat-header { display: flex; justify-content: space-between; margin-bottom: 4px; }
+.stat-name { font-size: 10px; letter-spacing: 2px; color: var(--muted); text-transform: uppercase; }
+.stat-val { font-size: 11px; font-weight: 700; }
+
+.bar-track {
+  height: 3px;
+  background: rgba(255,255,255,0.06);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.bar-fill {
+  height: 100%;
+  border-radius: 2px;
+  transition: width 0.6s cubic-bezier(0.4,0,0.2,1);
+}
+.bar-hp   { background: var(--accent2); }
+.bar-mp   { background: var(--accent3); }
+.bar-xp   { background: var(--accent); }
+
+.attrs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.attr-chip {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 8px 10px;
+  text-align: center;
+}
+
+.attr-chip .val {
+  font-size: 16px;
+  font-weight: 700;
+  display: block;
+  line-height: 1;
+}
+
+.attr-chip .lbl {
+  font-size: 9px;
+  letter-spacing: 2px;
+  color: var(--muted);
+  text-transform: uppercase;
+  margin-top: 3px;
+  display: block;
+}
+
+.inv-list { display: flex; flex-direction: column; gap: 4px; }
+
+.inv-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 10px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.inv-item:hover { border-color: var(--border2); background: rgba(255,255,255,0.04); }
+.inv-item .item-tag {
+  font-size: 9px;
+  letter-spacing: 1px;
+  color: var(--muted);
+}
+.inv-item.equipped { border-color: rgba(232,255,107,0.3); }
+.inv-item.equipped .item-name { color: var(--accent); }
+
+/* ── MAIN CONTENT ── */
+.main-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.location-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.location-label { font-size: 10px; letter-spacing: 3px; color: var(--muted); text-transform: uppercase; }
+.location-name  { font-size: 13px; font-weight: 700; color: var(--accent); }
+
+.log-box {
+  flex: 1;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 20px;
+  overflow-y: auto;
+  min-height: 300px;
+  max-height: 340px;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.log-entry {
+  font-size: 13px;
+  line-height: 1.7;
+  padding: 6px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.03);
+  animation: logIn 0.25s ease;
+}
+
+@keyframes logIn {
+  from { opacity: 0; transform: translateX(-4px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+.log-entry:last-child { border-bottom: none; }
+.log-entry.sys    { color: var(--muted); font-size: 11px; letter-spacing: 1px; }
+.log-entry.narr   { color: var(--text); }
+.log-entry.dmg    { color: var(--accent2); }
+.log-entry.heal   { color: #6bff9e; }
+.log-entry.loot   { color: var(--accent); }
+.log-entry.player { color: rgba(107,186,255,0.9); }
+
+.log-entry::before { content: '> '; color: var(--muted); font-size: 10px; }
+.log-entry.narr::before { content: '  '; }
+
+/* ── ACTION GRID ── */
+.action-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px;
+}
+
+.action-title { font-size: 10px; letter-spacing: 3px; color: var(--muted); text-transform: uppercase; margin-bottom: 12px; }
+
+.action-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+/* ── BATTLE OVERLAY ── */
+.battle-view {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.combatants {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 16px;
+}
+
+.combatant { }
+.combatant-name {
+  font-family: var(--sans);
+  font-size: 18px;
+  font-weight: 800;
+  margin-bottom: 8px;
+}
+.combatant-name.enemy { color: var(--accent2); }
+.combatant-name.ally  { color: var(--accent); }
+
+.vs-badge {
+  font-family: var(--sans);
+  font-weight: 800;
+  font-size: 20px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.battle-log {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 14px 16px;
+  font-size: 13px;
+  line-height: 1.8;
+  min-height: 80px;
+  max-height: 120px;
+  overflow-y: auto;
+}
+
+.battle-btns {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+/* ── SHOP ── */
+.shop-grid { display: flex; flex-direction: column; gap: 6px; }
+
+.shop-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  transition: all 0.15s;
+  cursor: pointer;
+  gap: 12px;
+}
+.shop-item:hover { border-color: var(--border2); background: rgba(255,255,255,0.04); }
+
+.shop-item-left { display: flex; flex-direction: column; gap: 3px; }
+.shop-item-name { font-size: 13px; font-weight: 500; }
+.shop-item-sub  { font-size: 10px; letter-spacing: 1px; color: var(--muted); }
+
+.shop-item-right { display: flex; align-items: center; gap: 10px; }
+.shop-price { font-size: 13px; font-weight: 700; color: var(--accent); white-space: nowrap; }
+
+/* ── MODAL ── */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.7);
+  z-index: 100;
+  align-items: center;
+  justify-content: center;
+}
+.modal-overlay.open { display: flex; }
+
+.modal-box {
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 12px;
+  padding: 28px;
+  width: 100%;
+  max-width: 420px;
+  animation: screenIn 0.2s ease;
+}
+
+.modal-title {
+  font-family: var(--sans);
+  font-size: 22px;
+  font-weight: 800;
+  margin-bottom: 8px;
+}
+
+.modal-body { color: var(--muted); font-size: 14px; line-height: 1.7; margin-bottom: 20px; }
+.modal-btns { display: flex; gap: 8px; justify-content: flex-end; }
+
+/* ── MISC ── */
+.gold-chip {
+  background: rgba(232,255,107,0.08);
+  border: 1px solid rgba(232,255,107,0.2);
+  color: var(--accent);
+  padding: 4px 10px;
+  border-radius: 3px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.divider-line {
+  height: 1px;
+  background: var(--border);
+}
+
+.empty-msg { font-size: 12px; color: var(--muted); text-align: center; padding: 12px 0; }
+
+.tab-row { display: flex; gap: 4px; margin-bottom: 14px; }
+.tab-btn {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  padding: 6px 14px;
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  color: var(--muted);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.tab-btn.active { border-color: var(--accent); color: var(--accent); }
+
+.floor-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.floor-num {
+  font-family: var(--sans);
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+</style>
+</head>
+<body>
+
+<!-- ═══════════ TITLE SCREEN ═══════════ -->
+<div class="game-shell">
+
+<div id="s-title" class="screen active">
+  <div class="title-wrap">
+    <div class="title-badge">Python RPG v2.0</div>
+    <h1 class="title-main">
+      <span class="line1">DUNGEON</span>
+      <span class="line2">QUEST</span>
+    </h1>
+    <p class="title-sub">Enter the darkness. Survive.</p>
+    <div class="name-form">
+      <label class="name-label" for="nameInput">용사의 이름</label>
+      <input id="nameInput" class="name-input" type="text" placeholder="이름을 입력하세요" maxlength="12" autocomplete="off">
+      <button class="btn btn-primary" onclick="startGame()">모험 시작 →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ MAIN TOWN ═══════════ -->
+<div id="s-town" class="screen">
+  <div style="margin-bottom:12px; display:flex; align-items:center; justify-content:space-between;">
+    <div style="display:flex; align-items:center; gap:16px;">
+      <span class="title-badge" style="font-size:10px;">마을 광장</span>
+      <span class="floor-badge">Floor <span class="floor-num" id="floorNum">1</span></span>
+    </div>
+    <span class="gold-chip" id="goldDisplay">50G</span>
+  </div>
+
+  <div class="hud">
+    <!-- Sidebar -->
+    <div class="sidebar">
+      <div class="card">
+        <div class="card-label">용사</div>
+        <div class="hero-name-display" id="heroNameDisplay">—</div>
+        <div class="hero-meta" id="heroMeta">Lv.1 · 검사</div>
+        <div class="stat-block">
+          <div class="stat-item">
+            <div class="stat-header">
+              <span class="stat-name">HP</span>
+              <span class="stat-val" style="color:var(--accent2)" id="hpLabel">80/80</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill bar-hp" id="hpBar" style="width:100%"></div></div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-header">
+              <span class="stat-name">MP</span>
+              <span class="stat-val" style="color:var(--accent3)" id="mpLabel">30/30</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill bar-mp" id="mpBar" style="width:100%"></div></div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-header">
+              <span class="stat-name">XP</span>
+              <span class="stat-val" style="color:var(--accent)" id="xpLabel">0/30</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill bar-xp" id="xpBar" style="width:0%"></div></div>
+          </div>
+        </div>
+        <div class="attrs">
+          <div class="attr-chip">
+            <span class="val" id="atkDisplay">—</span>
+            <span class="lbl">ATK</span>
+          </div>
+          <div class="attr-chip">
+            <span class="val" id="defDisplay">—</span>
+            <span class="lbl">DEF</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="flex:1;">
+        <div class="section-header">
+          <div class="card-label" style="margin:0">인벤토리</div>
+        </div>
+        <div class="inv-list" id="invList"></div>
+      </div>
+    </div>
+
+    <!-- Main -->
+    <div class="main-panel">
+      <div class="log-box" id="townLog"></div>
+
+      <div id="townActions" class="action-panel">
+        <div class="action-title">행동 선택</div>
+        <div class="action-grid">
+          <button class="btn btn-primary" onclick="enterDungeon()">⚔ 던전 입장</button>
+          <button class="btn btn-info"    onclick="showShop()">🛒 상점</button>
+          <button class="btn"             onclick="restAtInn()">🏠 여관 (HP+MP)</button>
+        </div>
+      </div>
+
+      <!-- Shop panel (hidden by default) -->
+      <div id="shopPanel" class="action-panel" style="display:none;">
+        <div class="section-header">
+          <div class="action-title" style="margin:0">상점</div>
+          <button class="btn btn-sm" onclick="hideShop()">← 마을로</button>
+        </div>
+        <div class="shop-grid" id="shopGrid"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ DUNGEON ═══════════ -->
+<div id="s-dungeon" class="screen">
+  <div style="margin-bottom:12px; display:flex; align-items:center; justify-content:space-between;">
+    <div style="display:flex; align-items:center; gap:16px;">
+      <span class="title-badge" style="font-size:10px; border-color:rgba(255,107,107,0.4); color:var(--accent2);">던전</span>
+      <span class="floor-badge">Floor <span class="floor-num" id="dungeonFloor">1</span></span>
+    </div>
+    <span class="gold-chip" id="goldDisplay2">50G</span>
+  </div>
+
+  <div class="hud">
+    <div class="sidebar">
+      <div class="card">
+        <div class="card-label">용사</div>
+        <div class="hero-name-display" id="dungeonHeroName">—</div>
+        <div class="hero-meta" id="dungeonHeroMeta">Lv.1</div>
+        <div class="stat-block">
+          <div class="stat-item">
+            <div class="stat-header">
+              <span class="stat-name">HP</span>
+              <span class="stat-val" style="color:var(--accent2)" id="dhpLabel">80/80</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill bar-hp" id="dhpBar" style="width:100%"></div></div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-header">
+              <span class="stat-name">MP</span>
+              <span class="stat-val" style="color:var(--accent3)" id="dmpLabel">30/30</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill bar-mp" id="dmpBar" style="width:100%"></div></div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-header">
+              <span class="stat-name">XP</span>
+              <span class="stat-val" style="color:var(--accent)" id="dxpLabel">0/30</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill bar-xp" id="dxpBar" style="width:0%"></div></div>
+          </div>
+        </div>
+        <div class="attrs">
+          <div class="attr-chip"><span class="val" id="datkDisplay">—</span><span class="lbl">ATK</span></div>
+          <div class="attr-chip"><span class="val" id="ddefDisplay">—</span><span class="lbl">DEF</span></div>
+        </div>
+      </div>
+      <div class="card" style="flex:1;">
+        <div class="card-label">인벤토리</div>
+        <div class="inv-list" id="dungeonInvList"></div>
+      </div>
+    </div>
+
+    <div class="main-panel">
+      <!-- Normal dungeon view -->
+      <div id="dungeonExplore">
+        <div class="log-box" id="dungeonLog" style="max-height:360px; min-height:360px;"></div>
+        <div class="action-panel" style="margin-top:12px;">
+          <div class="action-title">던전 행동</div>
+          <div class="action-grid">
+            <button class="btn btn-primary" id="btn-advance" onclick="dungeonAdvance()">▶ 전진</button>
+            <button class="btn btn-sm btn-danger" onclick="usePotion('dungeon')">🧪 포션 사용</button>
+            <button class="btn btn-sm" onclick="escapeDungeon()">↩ 탈출</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Battle view -->
+      <div id="dungeonBattle" style="display:none;">
+        <div class="battle-view">
+          <div class="combatants">
+            <div class="combatant">
+              <div class="combatant-name ally" id="bHeroName">—</div>
+              <div class="stat-header"><span class="stat-name">HP</span><span class="stat-val" style="color:var(--accent2)" id="bHpLabel">—</span></div>
+              <div class="bar-track" style="margin-top:4px;"><div class="bar-fill bar-hp" id="bHpBar" style="width:100%"></div></div>
+              <div class="stat-header" style="margin-top:8px;"><span class="stat-name">MP</span><span class="stat-val" style="color:var(--accent3)" id="bMpLabel">—</span></div>
+              <div class="bar-track" style="margin-top:4px;"><div class="bar-fill bar-mp" id="bMpBar" style="width:100%"></div></div>
+            </div>
+            <div class="vs-badge">VS</div>
+            <div class="combatant" style="text-align:right;">
+              <div class="combatant-name enemy" id="bEnemyName">—</div>
+              <div class="stat-header" style="justify-content:flex-end;"><span class="stat-val" style="color:var(--accent2)" id="bEnemyHpLabel">—</span><span class="stat-name" style="margin-left:8px;">HP</span></div>
+              <div class="bar-track" style="margin-top:4px;"><div class="bar-fill bar-hp" id="bEnemyHpBar" style="width:100%; margin-left:auto;"></div></div>
+            </div>
+          </div>
+
+          <div class="battle-log" id="battleLog"></div>
+
+          <div class="battle-btns" id="battleBtns">
+            <button class="btn" onclick="battleAction('attack')">⚔ 공격</button>
+            <button class="btn btn-danger" onclick="battleAction('heavy')">💥 강공격<br><span style="font-size:9px;color:var(--muted)">MP-5</span></button>
+            <button class="btn btn-info" onclick="battleAction('potion')">🧪 포션</button>
+            <button class="btn" onclick="battleAction('flee')">↩ 도망</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ GAME OVER ═══════════ -->
+<div id="s-gameover" class="screen">
+  <div class="title-wrap">
+    <div class="title-badge" style="border-color:rgba(255,107,107,0.4); color:var(--accent2);">Game Over</div>
+    <h1 class="title-main">
+      <span class="line1">YOU</span>
+      <span class="line2" style="color:var(--accent2)">DIED</span>
+    </h1>
+    <div style="text-align:center; color:var(--muted); font-size:14px; line-height:2;">
+      <div id="goStats"></div>
+    </div>
+    <button class="btn btn-primary" onclick="restartGame()">다시 시작 →</button>
+  </div>
+</div>
+
+<!-- ═══════════ MODAL ═══════════ -->
+<div class="modal-overlay" id="modal">
+  <div class="modal-box">
+    <div class="modal-title" id="modalTitle">—</div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-btns" id="modalBtns"></div>
+  </div>
+</div>
+
+</div><!-- /game-shell -->
+
+<script>
+// ─── ITEMS ───
+const ITEMS_DB = {
+  "낡은 검":    {type:"weapon", val:8,  price:20},
+  "강철 검":    {type:"weapon", val:18, price:80},
+  "불꽃 검":    {type:"weapon", val:30, price:200},
+  "가죽 갑옷":  {type:"armor",  val:5,  price:30},
+  "철제 갑옷":  {type:"armor",  val:12, price:100},
+  "체력 포션":  {type:"potion", val:40, price:25},
+  "대형 포션":  {type:"potion", val:80, price:60},
+};
+
+const SHOP_LIST = ["강철 검","불꽃 검","철제 갑옷","체력 포션","대형 포션"];
+
+const MONSTERS = [
+  {name:"슬라임",      hp:20,  atk:6,  def:1,  xp:8,  gold:5,  lvReq:1},
+  {name:"고블린",      hp:35,  atk:10, def:3,  xp:15, gold:12, lvReq:1},
+  {name:"오크",        hp:60,  atk:16, def:6,  xp:25, gold:20, lvReq:2},
+  {name:"해골 전사",   hp:75,  atk:20, def:8,  xp:35, gold:28, lvReq:3},
+  {name:"어둠의 기사", hp:120, atk:28, def:12, xp:55, gold:45, lvReq:4},
+  {name:"드래곤",      hp:200, atk:40, def:15, xp:90, gold:80, lvReq:5},
+];
+
+// ─── PLAYER STATE ───
+let P = {};
+let floor = 1;
+let inBattle = false;
+let currentEnemy = null;
+
+function mkPlayer(name) {
+  return {
+    name, level:1, xp:0, xpNext:30,
+    hp:80, maxHp:80, mp:30, maxMp:30,
+    atk:12, def:5, gold:50,
+    inventory: [
+      {name:"낡은 검",   ...ITEMS_DB["낡은 검"]},
+      {name:"가죽 갑옷", ...ITEMS_DB["가죽 갑옷"]},
+      {name:"체력 포션", ...ITEMS_DB["체력 포션"]},
+    ],
+    weapon: {name:"낡은 검",   ...ITEMS_DB["낡은 검"]},
+    armor:  {name:"가죽 갑옷", ...ITEMS_DB["가죽 갑옷"]},
+  };
+}
+
+function totalAtk() { return P.atk + P.weapon.val; }
+function totalDef() { return P.def + P.armor.val; }
+
+// ─── SCREENS ───
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+// ─── TITLE ───
+document.getElementById('nameInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') startGame();
+});
+
+function startGame() {
+  const name = document.getElementById('nameInput').value.trim() || '용사';
+  P = mkPlayer(name);
+  floor = 1;
+  showScreen('s-town');
+  renderAll();
+  townLog('sys', `${name}이여, 마을에 오신 것을 환영합니다.`);
+  townLog('narr', '던전에 입장하거나 상점을 이용하세요.');
+}
+
+// ─── RENDER ───
+function renderAll() {
+  renderHero();
+  renderInv();
+  syncGold();
+}
+
+function renderHero() {
+  const hpPct = (P.hp/P.maxHp*100).toFixed(1);
+  const mpPct = (P.mp/P.maxMp*100).toFixed(1);
+  const xpPct = (P.xp/P.xpNext*100).toFixed(1);
+
+  // Town
+  $('heroNameDisplay').textContent = P.name;
+  $('heroMeta').textContent = `Lv.${P.level} · 검사`;
+  $('hpLabel').textContent  = `${P.hp}/${P.maxHp}`;
+  $('mpLabel').textContent  = `${P.mp}/${P.maxMp}`;
+  $('xpLabel').textContent  = `${P.xp}/${P.xpNext}`;
+  $('hpBar').style.width    = hpPct+'%';
+  $('mpBar').style.width    = mpPct+'%';
+  $('xpBar').style.width    = xpPct+'%';
+  $('atkDisplay').textContent = totalAtk();
+  $('defDisplay').textContent = totalDef();
+  $('floorNum').textContent  = floor;
+
+  // Dungeon
+  $('dungeonHeroName').textContent = P.name;
+  $('dungeonHeroMeta').textContent = `Lv.${P.level}`;
+  $('dhpLabel').textContent = `${P.hp}/${P.maxHp}`;
+  $('dmpLabel').textContent = `${P.mp}/${P.maxMp}`;
+  $('dxpLabel').textContent = `${P.xp}/${P.xpNext}`;
+  $('dhpBar').style.width   = hpPct+'%';
+  $('dmpBar').style.width   = mpPct+'%';
+  $('dxpBar').style.width   = xpPct+'%';
+  $('datkDisplay').textContent = totalAtk();
+  $('ddefDisplay').textContent = totalDef();
+  $('dungeonFloor').textContent = floor;
+
+  // Battle
+  $('bHeroName').textContent = P.name;
+  $('bHpLabel').textContent  = `${P.hp}/${P.maxHp}`;
+  $('bMpLabel').textContent  = `${P.mp}/${P.maxMp}`;
+  $('bHpBar').style.width    = hpPct+'%';
+  $('bMpBar').style.width    = mpPct+'%';
+}
+
+function renderInv() {
+  const makeList = (elId) => {
+    const el = $(elId);
+    if (!P.inventory.length) { el.innerHTML = '<div class="empty-msg">비어있음</div>'; return; }
+    el.innerHTML = P.inventory.map((item,i) => {
+      const isEq = item.name === P.weapon.name || item.name === P.armor.name;
+      const tag = {weapon:'무기', armor:'방어구', potion:'포션'}[item.type];
+      const valLbl = {weapon:`+${item.val} ATK`, armor:`+${item.val} DEF`, potion:`+${item.val} HP`}[item.type];
+      return `<div class="inv-item ${isEq?'equipped':''}" onclick="invAction(${i})">
+        <span class="item-name">${item.name}</span>
+        <span class="item-tag">${valLbl} ${isEq?'[장착]':''}</span>
+      </div>`;
+    }).join('');
+  };
+  makeList('invList');
+  makeList('dungeonInvList');
+}
+
+function syncGold() {
+  $('goldDisplay').textContent  = P.gold + 'G';
+  $('goldDisplay2').textContent = P.gold + 'G';
+}
+
+// ─── LOGGING ───
+function townLog(cls, msg) { appendLog('townLog', cls, msg); }
+function dungLog(cls, msg) { appendLog('dungeonLog', cls, msg); }
+function batLog(msg, color) {
+  const el = $('battleLog');
+  const line = document.createElement('div');
+  line.style.color = color || 'var(--text)';
+  line.style.fontSize = '13px';
+  line.textContent = msg;
+  el.appendChild(line);
+  el.scrollTop = el.scrollHeight;
+}
+
+function appendLog(boxId, cls, msg) {
+  const box = $(boxId);
+  const el  = document.createElement('div');
+  el.className = `log-entry ${cls}`;
+  el.textContent = msg;
+  box.appendChild(el);
+  box.scrollTop = box.scrollHeight;
+}
+
+// ─── TOWN ACTIONS ───
+function restAtInn() {
+  const cost = 20 * P.level;
+  if (P.gold < cost) { townLog('sys', `골드가 부족합니다. (필요: ${cost}G)`); return; }
+  P.gold -= cost;
+  P.hp = P.maxHp;
+  P.mp = P.maxMp;
+  renderAll();
+  townLog('heal', `여관에서 휴식. HP·MP 완전 회복! (-${cost}G)`);
+}
+
+function showShop() {
+  $('townActions').style.display = 'none';
+  $('shopPanel').style.display   = 'block';
+  renderShop();
+}
+function hideShop() {
+  $('shopPanel').style.display  = 'none';
+  $('townActions').style.display = 'block';
+}
+
+function renderShop() {
+  $('shopGrid').innerHTML = SHOP_LIST.map(name => {
+    const it = ITEMS_DB[name];
+    const typeTag = {weapon:'⚔ 무기', armor:'🛡 방어구', potion:'🧪 포션'}[it.type];
+    const valLbl  = {weapon:`공격력 +${it.val}`, armor:`방어력 +${it.val}`, potion:`HP +${it.val}`}[it.type];
+    const canAfford = P.gold >= it.price;
+    return `<div class="shop-item" onclick="buyItem('${name}')" style="${!canAfford?'opacity:0.4;pointer-events:none':''}">
+      <div class="shop-item-left">
+        <span class="shop-item-name">${name}</span>
+        <span class="shop-item-sub">${typeTag} · ${valLbl}</span>
+      </div>
+      <div class="shop-item-right">
+        <span class="shop-price">${it.price}G</span>
+        <button class="btn btn-sm ${canAfford?'btn-primary':''}">구매</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function buyItem(name) {
+  const it = ITEMS_DB[name];
+  if (P.gold < it.price) return;
+  P.gold -= it.price;
+  P.inventory.push({name, ...it});
+  townLog('loot', `'${name}' 구매 완료! (-${it.price}G)`);
+  renderAll();
+  renderShop();
+}
+
+function invAction(idx) {
+  const item = P.inventory[idx];
+  if (item.type === 'potion') {
+    P.hp = Math.min(P.maxHp, P.hp + item.val);
+    P.inventory.splice(idx, 1);
+    townLog('heal', `${item.name} 사용 → HP +${item.val}`);
+    renderAll();
+  } else {
+    if (item.type === 'weapon') P.weapon = item;
+    else P.armor = item;
+    townLog('sys', `'${item.name}' 장착 완료`);
+    renderAll();
+  }
+}
+
+// ─── DUNGEON ───
+function enterDungeon() {
+  showScreen('s-dungeon');
+  $('dungeonExplore').style.display = 'block';
+  $('dungeonBattle').style.display  = 'none';
+  renderAll();
+  dungLog('sys', `던전 ${floor}층에 입장했다.`);
+  dungLog('narr', '어둠 속에서 무언가 움직이는 소리가 들린다...');
+  $('btn-advance').disabled = false;
+}
+
+function escapeDungeon() {
+  showScreen('s-town');
+  townLog('sys', `던전 ${floor}층에서 탈출했다.`);
+  renderAll();
+}
+
+function usePotion(ctx) {
+  const pot = P.inventory.find(i => i.type === 'potion');
+  if (!pot) {
+    if (ctx === 'dungeon') dungLog('sys', '포션이 없습니다.');
+    return false;
+  }
+  P.hp = Math.min(P.maxHp, P.hp + pot.val);
+  P.inventory.splice(P.inventory.indexOf(pot), 1);
+  renderAll();
+  return pot.val;
+}
+
+const DUNGEON_EVENTS = ['monster','monster','monster','chest','heal','nothing'];
+
+function dungeonAdvance() {
+  $('btn-advance').disabled = true;
+  const event = DUNGEON_EVENTS[Math.floor(Math.random() * DUNGEON_EVENTS.length)];
+
+  if (event === 'monster') {
+    const pool = MONSTERS.filter(m => m.lvReq <= P.level + 1);
+    const mData = pool[Math.floor(Math.random() * pool.length)];
+
+    // Boss on floor multiple of 5
+    let boss = false;
+    if (floor % 5 === 0) {
+      boss = true;
+      const bData = MONSTERS[Math.min(P.level, MONSTERS.length-1)];
+      currentEnemy = {
+        name: `【보스】${bData.name}`,
+        hp: bData.hp * 2, maxHp: bData.hp * 2,
+        atk: Math.floor(bData.atk * 1.5), def: bData.def,
+        xp: bData.xp * 3, gold: bData.gold * 3,
+      };
+      dungLog('dmg', `⚠ ${floor}층 보스가 나타났다!`);
+    } else {
+      currentEnemy = {
+        name: mData.name,
+        hp: mData.hp, maxHp: mData.hp,
+        atk: mData.atk, def: mData.def,
+        xp: mData.xp, gold: mData.gold + Math.floor(Math.random() * (mData.gold/2)),
+      };
+      dungLog('narr', `${currentEnemy.name}이(가) 나타났다!`);
+    }
+
+    setTimeout(() => startBattle(), 500);
+
+  } else if (event === 'chest') {
+    const g = 15 + Math.floor(Math.random()*35) + P.level*5;
+    P.gold += g;
+    dungLog('loot', `📦 보물 상자 발견! +${g}G`);
+    if (Math.random() < 0.4) {
+      const drops = ["체력 포션","대형 포션","강철 검"];
+      const d = drops[Math.floor(Math.random()*drops.length)];
+      P.inventory.push({name:d, ...ITEMS_DB[d]});
+      dungLog('loot', `🎁 ${d} 획득!`);
+    }
+    floor++;
+    renderAll();
+    $('btn-advance').disabled = false;
+
+  } else if (event === 'heal') {
+    const h = 20 + Math.floor(Math.random()*20);
+    P.hp = Math.min(P.maxHp, P.hp + h);
+    P.mp = Math.min(P.maxMp, P.mp + 10);
+    dungLog('heal', `💧 신성한 샘 발견. HP +${h}, MP +10`);
+    floor++;
+    renderAll();
+    $('btn-advance').disabled = false;
+
+  } else {
+    dungLog('sys', '... 아무것도 없다. 조용하다.');
+    floor++;
+    renderAll();
+    $('btn-advance').disabled = false;
+  }
+}
+
+// ─── BATTLE ───
+function startBattle() {
+  $('dungeonExplore').style.display = 'none';
+  $('dungeonBattle').style.display  = 'block';
+  $('battleLog').innerHTML = '';
+  $('bEnemyName').textContent = currentEnemy.name;
+  updateEnemyBar();
+  batLog(`${currentEnemy.name}과의 전투 시작!`, 'var(--accent)');
+  setBattleBtns(true);
+  renderHero();
+}
+
+function updateEnemyBar() {
+  const pct = (currentEnemy.hp / currentEnemy.maxHp * 100).toFixed(1);
+  $('bEnemyHpLabel').textContent = `${currentEnemy.hp}/${currentEnemy.maxHp}`;
+  $('bEnemyHpBar').style.width   = pct + '%';
+}
+
+function setBattleBtns(enabled) {
+  $('battleBtns').querySelectorAll('button').forEach(b => b.disabled = !enabled);
+}
+
+function rng(min, max) { return min + Math.floor(Math.random() * (max - min + 1)); }
+
+function battleAction(type) {
+  if (!currentEnemy || currentEnemy.hp <= 0) return;
+  setBattleBtns(false);
+  let playerDmg = 0;
+
+  if (type === 'attack') {
+    playerDmg = Math.max(1, totalAtk() - currentEnemy.def + rng(-3,3));
+    currentEnemy.hp -= playerDmg;
+    batLog(`⚔ ${P.name}의 공격! → ${currentEnemy.name}에게 ${playerDmg} 피해`, 'var(--text)');
+    updateEnemyBar();
+
+  } else if (type === 'heavy') {
+    if (P.mp < 5) { batLog('MP가 부족합니다.', 'var(--muted)'); setBattleBtns(true); return; }
+    P.mp -= 5;
+    playerDmg = Math.max(1, Math.floor(totalAtk() * 1.8) - currentEnemy.def + rng(0,5));
+    currentEnemy.hp -= playerDmg;
+    batLog(`💥 강공격! → ${currentEnemy.name}에게 ${playerDmg} 피해`, 'var(--accent)');
+    updateEnemyBar();
+    renderHero();
+
+  } else if (type === 'potion') {
+    const h = usePotion('battle');
+    if (h === false) { batLog('포션이 없습니다.', 'var(--muted)'); setBattleBtns(true); return; }
+    batLog(`🧪 체력 포션 사용. HP +${h}`, '#6bff9e');
+    renderHero();
+    setTimeout(() => enemyAttack(), 400);
+    return;
+
+  } else if (type === 'flee') {
+    if (Math.random() < 0.45) {
+      batLog('도망쳤다!', 'var(--muted)');
+      setTimeout(() => endBattle('fled'), 600);
+    } else {
+      batLog('도망치지 못했다!', 'var(--accent2)');
+      setTimeout(() => enemyAttack(), 400);
+    }
+    return;
+  }
+
+  if (currentEnemy.hp <= 0) {
+    setTimeout(() => endBattle('win'), 400);
+    return;
+  }
+
+  setTimeout(() => enemyAttack(), 400);
+}
+
+function enemyAttack() {
+  const dmg = Math.max(1, currentEnemy.atk - totalDef() + rng(-2,2));
+  P.hp -= dmg;
+  batLog(`◀ ${currentEnemy.name}의 반격! → ${P.name}에게 ${dmg} 피해`, 'var(--accent2)');
+  renderHero();
+
+  if (P.hp <= 0) {
+    P.hp = 0;
+    renderHero();
+    setTimeout(() => endBattle('lose'), 500);
+    return;
+  }
+  setBattleBtns(true);
+}
+
+function endBattle(result) {
+  if (result === 'win') {
+    batLog(`🏆 ${currentEnemy.name}을 쓰러뜨렸다!`, 'var(--accent)');
+    P.gold += currentEnemy.gold;
+    batLog(`+${currentEnemy.gold}G 획득`, 'var(--accent)');
+    gainXp(currentEnemy.xp);
+    floor++;
+    if (Math.random() < 0.3) {
+      const drops = ["체력 포션","대형 포션","강철 검","가죽 갑옷"];
+      const d = drops[Math.floor(Math.random()*drops.length)];
+      P.inventory.push({name:d, ...ITEMS_DB[d]});
+      batLog(`🎁 ${d} 드롭!`, 'var(--accent)');
+    }
+    renderAll();
+    setTimeout(() => {
+      $('dungeonBattle').style.display  = 'none';
+      $('dungeonExplore').style.display = 'block';
+      $('btn-advance').disabled = false;
+      dungLog('loot', `${currentEnemy.name} 처치! (+${currentEnemy.gold}G)`);
+    }, 1200);
+
+  } else if (result === 'lose') {
+    batLog('💀 쓰러졌다...', 'var(--accent2)');
+    setTimeout(() => gameOver(), 1200);
+
+  } else {
+    $('dungeonBattle').style.display  = 'none';
+    $('dungeonExplore').style.display = 'block';
+    $('btn-advance').disabled = false;
+    dungLog('sys', '간신히 도망쳤다.');
+  }
+  currentEnemy = null;
+}
+
+// ─── XP / LEVEL ───
+function gainXp(amount) {
+  P.xp += amount;
+  batLog(`✦ 경험치 +${amount}`, 'var(--accent)');
+  while (P.xp >= P.xpNext) {
+    P.xp -= P.xpNext;
+    P.level++;
+    P.xpNext  = Math.floor(P.xpNext * 1.6);
+    P.maxHp  += 20; P.hp = P.maxHp;
+    P.maxMp  += 10; P.mp = P.maxMp;
+    P.atk    += 4;  P.def += 2;
+    batLog(`🌟 레벨 업! → Lv.${P.level}  HP·MP 완전 회복!`, 'var(--accent)');
+  }
+  renderAll();
+}
+
+// ─── GAME OVER ───
+function gameOver() {
+  $('goStats').innerHTML = `
+    이름: ${P.name}<br>
+    최종 레벨: Lv.${P.level}<br>
+    골드: ${P.gold}G<br>
+    도달 층수: ${floor}층
+  `;
+  showScreen('s-gameover');
+}
+
+function restartGame() {
+  document.getElementById('nameInput').value = '';
+  floor = 1;
+  showScreen('s-title');
+}
+
+// ─── MODAL (unused but ready) ───
+function showModal(title, body, btns) {
+  $('modalTitle').textContent = title;
+  $('modalBody').textContent  = body;
+  $('modalBtns').innerHTML    = btns;
+  $('modal').classList.add('open');
+}
+function closeModal() { $('modal').classList.remove('open'); }
+
+// ─── UTIL ───
+function $(id) { return document.getElementById(id); }
+
+// Enter key on name input
+document.getElementById('nameInput').focus();
+</script>
+</body>
+</html>
